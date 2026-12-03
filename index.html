@@ -1,0 +1,549 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자모</title>
+<meta name="description" content="한글 한 글자를 초성, 중성, 종성으로 흩트리고 다시 조립해 보는 실험 페이지.">
+<meta property="og:title" content="자모">
+<meta property="og:description" content="한글 한 글자를 초성, 중성, 종성으로 흩트리고 다시 조립해 보는 실험 페이지.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23DCE1E3'/%3E%3Cpath d='M10 12h22v8H24l-8 22H8l8-22h-6z' fill='%23E2332B'/%3E%3Crect x='42' y='8' width='8' height='34' fill='%232340D0'/%3E%3Crect x='14' y='48' width='36' height='8' fill='%23D99A00'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Serif+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #DCE1E3;
+    --ink: #15133A;
+    --muted: #5B5E78;
+    --cho: #E2332B;
+    --jung: #2340D0;
+    --jong: #D99A00;
+    --gutter: max(16px, 6vw);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--paper); color: var(--ink); }
+  body {
+    background: var(--paper);
+    font-family: "Noto Serif KR", serif;
+    font-size: 18px;
+    line-height: 1.8;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  .display { font-family: "Black Han Sans", sans-serif; font-weight: 400; line-height: 1.05; }
+  a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  :focus-visible { outline: 3px solid var(--jung); outline-offset: 3px; }
+
+  /* ---------- hero ---------- */
+  .top {
+    position: absolute; inset: 0 0 auto 0; z-index: 2;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 20px var(--gutter);
+  }
+  .mark { font-family: "Black Han Sans", sans-serif; font-size: 30px; text-decoration: none; line-height: 1; }
+  .top nav { display: flex; gap: 1.4em; font-size: 15px; }
+
+  #hero { position: relative; height: 100svh; min-height: 540px; }
+  #hero canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    touch-action: pan-y; cursor: crosshair;
+  }
+  .hero-foot {
+    position: absolute; left: var(--gutter); right: var(--gutter); bottom: 28px;
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+    font-size: 15px; line-height: 1.5; pointer-events: none;
+  }
+  .hero-foot > * { pointer-events: auto; }
+  .hint { max-width: 22em; color: var(--muted); }
+  .hero-actions { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .legend { display: flex; gap: 14px; }
+  .legend span::before {
+    content: ""; display: inline-block; width: .72em; height: .72em; margin-right: .4em;
+    background: var(--c); vertical-align: -.02em;
+  }
+  .next {
+    font: inherit; font-size: 15px; color: var(--paper); background: var(--ink);
+    border: 0; border-radius: 999px; padding: .55em 1.2em; cursor: pointer;
+  }
+  .next:active { transform: translateY(1px); }
+
+  /* ---------- essay ---------- */
+  .essay { padding: 18vh var(--gutter) 12vh; }
+  .essay p { max-width: 31em; font-size: clamp(18px, 1vw + 12px, 22px); }
+  .essay p + p { margin-top: 1.1em; }
+  .r { color: var(--cho); } .b { color: var(--jung); } .y { color: var(--jong); }
+
+  /* ---------- wall ---------- */
+  .wall-sec { padding: 0 var(--gutter) 14vh; }
+  .formula {
+    font-size: clamp(64px, 13vw, 210px); letter-spacing: -0.02em; white-space: nowrap;
+    margin-bottom: .25em;
+  }
+  .formula .x { color: var(--ink); opacity: .35; padding: 0 .08em; }
+  .wall-intro { max-width: 31em; margin-bottom: 48px; }
+  .wall-grid { display: grid; grid-template-columns: 250px 1fr; gap: 44px; align-items: start; }
+  .readout { position: sticky; top: 28px; }
+  .readout .big { font-size: 128px; line-height: 1.1; font-weight: 700; }
+  .readout .parts { font-family: "Black Han Sans", sans-serif; font-size: 40px; line-height: 1.2; margin: 6px 0 14px; }
+  .readout .parts .plus { color: var(--muted); opacity: .5; font-size: .6em; padding: 0 .2em; vertical-align: .15em; }
+  .readout .meta { font-size: 15px; line-height: 1.6; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .wall-box { position: relative; }
+  #wall { display: block; width: 100%; cursor: none; touch-action: pan-y; }
+  .wall-note { font-size: 14px; color: var(--muted); margin-top: 14px; line-height: 1.6; max-width: 40em; }
+
+  /* ---------- split ---------- */
+  .split-sec { padding: 0 var(--gutter) 16vh; }
+  .split-sec h2 { font-size: clamp(44px, 7vw, 96px); margin-bottom: 28px; }
+  .split-sec label { display: block; font-size: 15px; color: var(--muted); margin-bottom: 6px; }
+  #split-in {
+    width: 100%; max-width: 900px; font: inherit; font-size: clamp(26px, 4vw, 44px);
+    background: transparent; color: var(--ink); border: 0; border-bottom: 3px solid var(--ink);
+    padding: .15em 0; border-radius: 0;
+  }
+  #split-in:focus { outline: none; border-bottom-color: var(--jung); }
+  .count { margin-top: 14px; font-size: 15px; color: var(--muted); min-height: 1.6em; }
+  .out { display: flex; flex-wrap: wrap; gap: 28px 18px; margin-top: 44px; }
+  .col { display: flex; flex-direction: column; align-items: center; min-width: 1.9em; }
+  .col .syl { font-size: 46px; line-height: 1.25; font-weight: 700; margin-bottom: 6px; }
+  .col.other .syl { color: var(--muted); font-weight: 400; }
+  .col.space { min-width: .5em; }
+  .j {
+    font-family: "Black Han Sans", sans-serif; font-size: 36px; line-height: 1.15;
+    animation: drop .55s cubic-bezier(.2, .9, .25, 1.25) both;
+    animation-delay: calc(var(--k) * 70ms);
+  }
+  .col.still .j { animation: none; }
+  .j.cho { color: var(--cho); } .j.jung { color: var(--jung); } .j.jong { color: var(--jong); }
+  .j.none { color: var(--muted); opacity: .3; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-34px) rotate(-8deg); } }
+
+  footer {
+    padding: 28px var(--gutter) 40px; font-size: 14px; color: var(--muted);
+    display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+
+  @media (max-width: 760px) {
+    body { font-size: 17px; }
+    .top nav { gap: 1em; font-size: 14px; }
+    .wall-grid { grid-template-columns: 1fr; gap: 16px; }
+    .readout {
+      top: 0; z-index: 3; background: var(--paper); padding: 10px 0;
+      display: flex; align-items: center; gap: 18px;
+      border-bottom: 1px solid color-mix(in srgb, var(--ink) 15%, transparent);
+    }
+    .readout .big { font-size: 64px; }
+    .readout .parts { font-size: 28px; margin: 0; }
+    .readout .meta { font-size: 13px; }
+    .legend { display: none; }
+    .col .syl { font-size: 36px; } .j { font-size: 28px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .j { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <a class="mark" href="#hero" aria-label="자모, 처음으로">자모</a>
+  <nav aria-label="페이지 안 이동">
+    <a href="#wall-sec">모든 글자</a>
+    <a href="#split-sec">분해하기</a>
+  </nav>
+</header>
+
+<main>
+  <section id="hero" aria-label="흩어지는 한글">
+    <canvas id="hero-canvas" role="img" aria-label="한글은 조립된다"></canvas>
+    <div class="hero-foot">
+      <p class="hint">마우스를 글자에 가까이 대면 조각이 흩어지고, 화면을 누르면 다음 문장으로 다시 조립됩니다.</p>
+      <div class="hero-actions">
+        <div class="legend" aria-hidden="true">
+          <span style="--c: var(--cho)">초성</span>
+          <span style="--c: var(--jung)">중성</span>
+          <span style="--c: var(--jong)">종성</span>
+        </div>
+        <button class="next" id="next" type="button">다음 문장</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="essay">
+    <p>한글 한 글자는 세 조각으로 이루어집니다. 첫소리 <span class="r">초성</span>, 가운뎃소리 <span class="b">중성</span>, 끝소리 <span class="y">종성</span>. 조각마다 들어갈 자리가 정해져 있어서, 끼워 넣기만 하면 글자가 됩니다.</p>
+    <p>보통의 글꼴은 조각을 줄이고 늘려 네모 틀 안에 맞춥니다. 1985년 안상수는 조각의 크기를 그대로 두고 자리만 정하는 글꼴을 내놓았고, 글자는 네모 밖으로 걸어 나왔습니다. 위의 첫 화면도 같은 방식으로 짜여 있습니다. 모든 조각이 같은 크기이고, 글자는 윗선에 매달려 있습니다.</p>
+  </section>
+
+  <section class="wall-sec" id="wall-sec" aria-labelledby="wall-h">
+    <h2 class="formula display" id="wall-h" aria-label="19 곱하기 21 곱하기 28">
+      <span class="r">19</span><span class="x">×</span><span class="b">21</span><span class="x">×</span><span class="y">28</span>
+    </h2>
+    <p class="wall-intro">초성 19개, 중성 21개, 종성 27개에 받침이 없는 경우 하나를 더하면 28. 셋을 곱한 11,172개가 유니코드에 들어 있는 한글 음절의 전부입니다. 아래 그림이 그 11,172자를 빠짐없이 한 칸씩 늘어놓은 것입니다.</p>
+
+    <div class="wall-grid">
+      <aside class="readout" aria-live="polite">
+        <div class="big" id="ro-char">한</div>
+        <div>
+          <div class="parts" id="ro-parts"></div>
+          <div class="meta" id="ro-meta"></div>
+        </div>
+      </aside>
+      <div class="wall-box">
+        <canvas id="wall" aria-label="한글 음절 11,172자 전체를 늘어놓은 그림. 마우스를 올리면 확대됩니다."></canvas>
+        <p class="wall-note">한 줄에 84자, 초성 하나가 일곱 줄을 차지합니다. 빨간 가로선은 초성이 바뀌는 곳, 파란 세로선은 중성이 바뀌는 곳입니다. 마우스를 올리거나 눌러서 확대해 보세요.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="split-sec" id="split-sec" aria-labelledby="split-h">
+    <h2 class="display" id="split-h">직접 분해해 보기</h2>
+    <label for="split-in">아무 문장이나 입력하세요</label>
+    <input id="split-in" type="text" maxlength="40" value="닭갈비 먹으러 갈래" autocomplete="off" spellcheck="false">
+    <p class="count" id="count" aria-live="polite"></p>
+    <div class="out" id="out"></div>
+  </section>
+</main>
+
+<footer>
+  <span>자모. 한글의 조립 구조를 가지고 노는 페이지.</span>
+  <span>글꼴: Black Han Sans, Noto Serif KR</span>
+</footer>
+
+<script>
+(() => {
+  /* ======== 한글 분해 ======== */
+  const CHO = [...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'];
+  const JUNG = [...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'];
+  const JONG = ['', ...'ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'];
+  const VERTICAL = new Set([0, 1, 2, 3, 4, 5, 6, 7, 20]);
+  const ROLE_COLOR = ['--cho', '--jung', '--jong'];
+
+  const decompose = ch => {
+    const c = ch.codePointAt(0) - 0xAC00;
+    if (c < 0 || c > 11171) return null;
+    return { cho: (c / 588) | 0, jung: ((c % 588) / 28) | 0, jong: c % 28, index: c };
+  };
+
+  const css = getComputedStyle(document.documentElement);
+  const color = name => css.getPropertyValue(name).trim();
+  const INK = color('--ink'), PAPER = color('--paper');
+  const ROLE = ROLE_COLOR.map(color);
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ======== 첫 화면: 흩어지는 자모 ======== */
+  const PHRASES = [
+    ['한글은', '조립된다'],
+    ['열아홉 자음', '스물한 모음'],
+    ['흩어져도', '다시 모인다'],
+    ['만 천백', '일흔두 글자'],
+  ];
+  const DISPLAY_FONT = '"Black Han Sans", sans-serif';
+
+  const hero = document.getElementById('hero-canvas');
+  const hctx = hero.getContext('2d');
+  let W = 0, H = 0, dpr = 1, u = 40;
+  let particles = [];
+  let phraseIdx = 0;
+  const pointer = { x: -1e5, y: -1e5 };
+
+  // 탈네모꼴 배치: 조각은 모두 같은 크기, 글자는 윗선에 매달린다 (단위 u)
+  function layout(lines) {
+    const GAP = 0.4, SPACE = 1.1, LINE = 3.5;
+    const lineUnits = line => [...line].reduce((s, ch) => s + (ch === ' ' ? SPACE : 2 + GAP), 0) - GAP;
+    const maxUnits = Math.max(...lines.map(lineUnits));
+    const totalUnits = lines.length * LINE - 0.5;
+    const left = Math.max(16, W * 0.06);
+    u = Math.min((W - left * 2) / maxUnits, (H * 0.6) / totalUnits, 120);
+    let y = (H - totalUnits * u) / 2 - H * 0.02;
+    const targets = [];
+    for (const line of lines) {
+      let x = left;
+      for (const ch of line) {
+        if (ch === ' ') { x += SPACE * u; continue; }
+        const d = decompose(ch);
+        if (!d) { x += (2 + GAP) * u; continue; }
+        const vertical = VERTICAL.has(d.jung);
+        const slots = vertical
+          ? [[0, 0], [1, 0], [0.5, 1]]
+          : [[0.5, 0], [0.5, 1], [0.5, 2]];
+        targets.push({ ch: CHO[d.cho], role: 0, x: x + slots[0][0] * u, y: y + slots[0][1] * u });
+        targets.push({ ch: JUNG[d.jung], role: 1, x: x + slots[1][0] * u, y: y + slots[1][1] * u });
+        if (d.jong) targets.push({ ch: JONG[d.jong], role: 2, x: x + slots[2][0] * u, y: y + slots[2][1] * u });
+        x += (2 + GAP) * u;
+      }
+      y += LINE * u;
+    }
+    return targets;
+  }
+
+  function applyTargets(targets, spawnScattered) {
+    targets.forEach((t, i) => {
+      let p = particles[i];
+      if (!p) {
+        const a = Math.random() * Math.PI * 2, r = (0.3 + Math.random() * 0.7) * Math.max(W, H) * 0.5;
+        p = {
+          x: spawnScattered ? W / 2 + Math.cos(a) * r : t.x,
+          y: spawnScattered ? H / 2 + Math.sin(a) * r : t.y,
+          vx: 0, vy: 0, a: spawnScattered ? 0 : 1, ta: 1,
+        };
+        particles[i] = p;
+      }
+      p.ch = t.ch; p.role = t.role; p.hx = t.x; p.hy = t.y; p.ta = 1;
+    });
+    for (let i = targets.length; i < particles.length; i++) particles[i].ta = 0;
+    hero.setAttribute('aria-label', PHRASES[phraseIdx].join(' '));
+  }
+
+  function resizeHero() {
+    const rect = hero.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = rect.width; H = rect.height;
+    hero.width = Math.round(W * dpr); hero.height = Math.round(H * dpr);
+    hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    applyTargets(layout(PHRASES[phraseIdx]), false);
+    if (reduceMotion) particles.forEach(p => { p.x = p.hx; p.y = p.hy; });
+  }
+
+  let morphTimer = 0;
+  function morph() {
+    phraseIdx = (phraseIdx + 1) % PHRASES.length;
+    const targets = layout(PHRASES[phraseIdx]);
+    if (reduceMotion) {
+      particles = [];
+      applyTargets(targets, false);
+      return;
+    }
+    // 터뜨린 뒤, 날아가는 도중에 다른 조각으로 바꿔 끼운다
+    particles.forEach(p => {
+      const a = Math.random() * Math.PI * 2, s = u * (0.25 + Math.random() * 0.45);
+      p.vx += Math.cos(a) * s; p.vy += Math.sin(a) * s;
+      p.hx = p.x + Math.cos(a) * u * (1.5 + Math.random() * 2.5);
+      p.hy = p.y + Math.sin(a) * u * (1.5 + Math.random() * 2.5);
+    });
+    clearTimeout(morphTimer);
+    morphTimer = setTimeout(() => applyTargets(targets, true), 380);
+  }
+
+  function frame() {
+    const R = u * 2.6;
+    const font = `${(u * 1.12).toFixed(1)}px ${DISPLAY_FONT}`;
+    hctx.clearRect(0, 0, W, H);
+    hctx.font = font;
+    hctx.textAlign = 'center';
+    hctx.textBaseline = 'middle';
+
+    for (const p of particles) {
+      const dx = p.x + u / 2 - pointer.x, dy = p.y + u / 2 - pointer.y;
+      const d = Math.hypot(dx, dy);
+      if (d < R && d > 0.01) {
+        const f = (1 - d / R) ** 2 * u * 0.09;
+        p.vx += (dx / d) * f; p.vy += (dy / d) * f;
+      }
+      p.vx += (p.hx - p.x) * 0.045; p.vy += (p.hy - p.y) * 0.045;
+      p.vx *= 0.84; p.vy *= 0.84;
+      p.x += p.vx; p.y += p.vy;
+      p.a += (p.ta - p.a) * 0.08;
+
+      const off = Math.hypot(p.x - p.hx, p.y - p.hy);
+      const t = Math.min(1, off / (u * 0.35));
+      const rot = Math.max(-0.9, Math.min(0.9, p.vx * 0.02 + ((p.x - p.hx) / u) * 0.22));
+
+      hctx.save();
+      hctx.translate(p.x + u / 2, p.y + u / 2);
+      hctx.rotate(rot);
+      if (t < 1) { hctx.globalAlpha = p.a * (1 - t); hctx.fillStyle = INK; hctx.fillText(p.ch, 0, 0); }
+      if (t > 0) { hctx.globalAlpha = p.a * t; hctx.fillStyle = ROLE[p.role]; hctx.fillText(p.ch, 0, 0); }
+      hctx.restore();
+    }
+    hctx.globalAlpha = 1;
+    particles = particles.filter(p => !(p.ta === 0 && p.a < 0.02));
+    requestAnimationFrame(frame);
+  }
+
+  hero.addEventListener('pointermove', e => {
+    const r = hero.getBoundingClientRect();
+    pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top;
+  });
+  hero.addEventListener('pointerleave', () => { pointer.x = pointer.y = -1e5; });
+  hero.addEventListener('pointercancel', () => { pointer.x = pointer.y = -1e5; });
+  hero.addEventListener('click', morph);
+  document.getElementById('next').addEventListener('click', morph);
+
+  /* ======== 11,172자 벽 ======== */
+  const COLS = 84, ROWS = 133, TOTAL = 11172;
+  const WALL_FONT = '"Noto Serif KR", serif';
+  const wall = document.getElementById('wall');
+  const wctx = wall.getContext('2d');
+  const base = document.createElement('canvas');
+  const bctx = base.getContext('2d');
+  let ww = 0, wh = 0, cell = 0, wdpr = 1;
+  const lens = { on: false, x: 0, y: 0 };
+  let hovered = 0xD55C - 0xAC00; // 한
+
+  function drawWallBase() {
+    wdpr = Math.min(window.devicePixelRatio || 1, 2);
+    ww = wall.parentElement.clientWidth;
+    cell = ww / COLS; wh = cell * ROWS;
+    wall.style.height = wh + 'px';
+    wall.width = base.width = Math.round(ww * wdpr);
+    wall.height = base.height = Math.round(wh * wdpr);
+    bctx.setTransform(wdpr, 0, 0, wdpr, 0, 0);
+    bctx.fillStyle = PAPER; bctx.fillRect(0, 0, ww, wh);
+
+    // 구조선: 초성이 바뀌는 곳(7줄마다), 중성이 바뀌는 곳(28칸마다)
+    bctx.globalAlpha = 0.55;
+    bctx.fillStyle = ROLE[1];
+    for (let c = 28; c < COLS; c += 28) bctx.fillRect(c * cell - 0.5, 0, 1, wh);
+    bctx.fillStyle = ROLE[0];
+    for (let r = 7; r < ROWS; r += 7) bctx.fillRect(0, r * cell - 0.5, ww, 1);
+    bctx.globalAlpha = 1;
+
+    bctx.fillStyle = INK;
+    bctx.font = `${(cell * 0.86).toFixed(2)}px ${WALL_FONT}`;
+    bctx.textAlign = 'center'; bctx.textBaseline = 'middle';
+    for (let i = 0; i < TOTAL; i++) {
+      const c = i % COLS, r = (i / COLS) | 0;
+      bctx.fillText(String.fromCharCode(0xAC00 + i), c * cell + cell / 2, r * cell + cell / 2 + cell * 0.04);
+    }
+    renderWall();
+  }
+
+  function renderWall() {
+    wctx.setTransform(1, 0, 0, 1, 0, 0);
+    wctx.drawImage(base, 0, 0);
+    wctx.setTransform(wdpr, 0, 0, wdpr, 0, 0);
+    if (!lens.on) return;
+
+    const R = Math.max(70, Math.min(120, ww * 0.16)), M = Math.max(3.5, 46 / cell);
+    const { x: lx, y: ly } = lens;
+    wctx.save();
+    wctx.beginPath(); wctx.arc(lx, ly, R, 0, Math.PI * 2);
+    wctx.fillStyle = PAPER; wctx.fill(); wctx.clip();
+    wctx.font = `${(cell * 0.86 * M).toFixed(1)}px ${WALL_FONT}`;
+    wctx.textAlign = 'center'; wctx.textBaseline = 'middle';
+    const span = R / M + cell;
+    const c0 = Math.max(0, Math.floor((lx - span) / cell)), c1 = Math.min(COLS - 1, Math.ceil((lx + span) / cell));
+    const r0 = Math.max(0, Math.floor((ly - span) / cell)), r1 = Math.min(ROWS - 1, Math.ceil((ly + span) / cell));
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        const i = r * COLS + c;
+        if (i >= TOTAL) continue;
+        const cx = lx + ((c + 0.5) * cell - lx) * M, cy = ly + ((r + 0.5) * cell - ly) * M;
+        wctx.fillStyle = i === hovered ? ROLE[0] : INK;
+        wctx.fillText(String.fromCharCode(0xAC00 + i), cx, cy + cell * M * 0.04);
+      }
+    }
+    wctx.restore();
+    wctx.beginPath(); wctx.arc(lx, ly, R, 0, Math.PI * 2);
+    wctx.strokeStyle = INK; wctx.lineWidth = 2; wctx.stroke();
+  }
+
+  const roChar = document.getElementById('ro-char');
+  const roParts = document.getElementById('ro-parts');
+  const roMeta = document.getElementById('ro-meta');
+  function updateReadout(i) {
+    const ch = String.fromCharCode(0xAC00 + i);
+    const d = decompose(ch);
+    roChar.textContent = ch;
+    const pieces = [[CHO[d.cho], 0], [JUNG[d.jung], 1]];
+    if (d.jong) pieces.push([JONG[d.jong], 2]);
+    roParts.innerHTML = pieces
+      .map(([j, role]) => `<span style="color:var(${ROLE_COLOR[role]})">${j}</span>`)
+      .join('<span class="plus">+</span>');
+    roMeta.innerHTML = `11,172자 중 ${(i + 1).toLocaleString('ko-KR')}번째<br>U+${(0xAC00 + i).toString(16).toUpperCase()}`;
+  }
+
+  function wallPoint(e) {
+    const r = wall.getBoundingClientRect();
+    lens.x = e.clientX - r.left; lens.y = e.clientY - r.top;
+    lens.on = true;
+    const c = Math.min(COLS - 1, Math.max(0, Math.floor(lens.x / cell)));
+    const row = Math.min(ROWS - 1, Math.max(0, Math.floor(lens.y / cell)));
+    const i = row * COLS + c;
+    if (i < TOTAL && i !== hovered) { hovered = i; updateReadout(i); }
+    renderWall();
+  }
+  wall.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') wallPoint(e); });
+  wall.addEventListener('pointerdown', wallPoint);
+  wall.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') { lens.on = false; renderWall(); } });
+
+  // 11,172자를 모두 담은 글꼴 조각을 화면에 가까워졌을 때만 불러온다
+  let wallFontLoaded = false;
+  const allSyllables = Array.from({ length: TOTAL }, (_, i) => String.fromCharCode(0xAC00 + i)).join('');
+  new IntersectionObserver((entries, obs) => {
+    if (!entries.some(e => e.isIntersecting)) return;
+    obs.disconnect();
+    document.fonts.load(`16px ${WALL_FONT}`, allSyllables)
+      .catch(() => {})
+      .then(() => { wallFontLoaded = true; drawWallBase(); });
+  }, { rootMargin: '600px' }).observe(wall);
+
+  /* ======== 직접 분해하기 ======== */
+  const input = document.getElementById('split-in');
+  const out = document.getElementById('out');
+  const count = document.getElementById('count');
+  let prevText = '';
+
+  function renderSplit() {
+    const chars = [...input.value];
+    const prev = [...prevText];
+    let same = 0;
+    while (same < chars.length && same < prev.length && chars[same] === prev[same]) same++;
+    out.textContent = '';
+    let syl = 0, jamo = 0;
+    chars.forEach((ch, i) => {
+      const col = document.createElement('div');
+      col.className = 'col' + (i < same ? ' still' : '');
+      if (ch === ' ') { col.classList.add('space'); out.append(col); return; }
+      const top = document.createElement('span');
+      top.className = 'syl'; top.textContent = ch;
+      col.append(top);
+      const d = decompose(ch);
+      if (!d) { col.classList.add('other'); out.append(col); return; }
+      syl++; jamo += d.jong ? 3 : 2;
+      [[CHO[d.cho], 'cho'], [JUNG[d.jung], 'jung'], [d.jong ? JONG[d.jong] : '·', d.jong ? 'jong' : 'none']]
+        .forEach(([j, cls], k) => {
+          const s = document.createElement('span');
+          s.className = 'j ' + cls; s.textContent = j; s.style.setProperty('--k', k);
+          col.append(s);
+        });
+      out.append(col);
+    });
+    count.textContent = syl ? `한글 ${syl}자를 자모 ${jamo}개로 나눴습니다.` : '한글을 입력하면 여기에서 조각으로 나뉩니다.';
+    prevText = input.value;
+  }
+  input.addEventListener('input', renderSplit);
+
+  /* ======== 시작 ======== */
+  updateReadout(hovered);
+  renderSplit();
+
+  const heroChars = [...new Set([...CHO, ...JUNG, ...JONG.slice(1), ...PHRASES.flat().join('')])].join('');
+  Promise.race([
+    document.fonts.load(`100px ${DISPLAY_FONT}`, heroChars),
+    new Promise(r => setTimeout(r, 2500)),
+  ]).catch(() => {}).then(() => {
+    resizeHero();
+    if (!reduceMotion) {
+      // 첫 등장: 사방에서 날아와 조립된다
+      particles.forEach(p => {
+        const a = Math.random() * Math.PI * 2, r = (0.4 + Math.random() * 0.8) * Math.max(W, H) * 0.6;
+        p.x = W / 2 + Math.cos(a) * r; p.y = H / 2 + Math.sin(a) * r; p.a = 0;
+      });
+    }
+    requestAnimationFrame(frame);
+  });
+
+  let rz = 0;
+  addEventListener('resize', () => {
+    clearTimeout(rz);
+    rz = setTimeout(() => {
+      resizeHero();
+      if (wallFontLoaded && wall.parentElement.clientWidth !== ww) drawWallBase();
+    }, 120);
+  });
+})();
+</script>
+</body>
+</html>
